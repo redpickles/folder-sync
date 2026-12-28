@@ -13,7 +13,9 @@ from tkinter import filedialog, ttk
 from compare import HashCache, Status, compare, summarize, validate_folder
 import settings
 
-__version__ = "0.1.1.0"
+__version__ = "0.1.1.4"
+
+FONT_SIZE = 11  # base UI font size (px); bump here to scale the whole app
 
 # Tag name -> (background, foreground) for tree rows.
 TAG_COLORS = {
@@ -43,6 +45,7 @@ class FolderPane:
     def __init__(self, parent: tk.Misc, side: str) -> None:
         self.side = side
         self._iids: dict[str, str] = {}  # rel_path -> tree item id
+        self._dir_iids: set[str] = set()  # item ids that are folders
         self.frame = ttk.Frame(parent, padding=(4, 4))
         frame = self.frame
 
@@ -62,12 +65,13 @@ class FolderPane:
         self.tree.heading("size", text="Size")
         self.tree.heading("modified", text="Modified")
         self.tree.heading("status", text="Comparison")
-        self.tree.column("#0", width=240, minwidth=140)
-        self.tree.column("size", width=80, anchor="e")
-        self.tree.column("modified", width=130)
-        self.tree.column("status", width=130)
+        self.tree.column("#0", width=280, minwidth=160)
+        self.tree.column("size", width=90, anchor="e")
+        self.tree.column("modified", width=150)
+        self.tree.column("status", width=150)
         for tag, colors in TAG_COLORS.items():
             self.tree.tag_configure(tag, background=colors[0], foreground=colors[1])
+        self.tree.bind("<Double-1>", self._toggle_expand)
         self.tree.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
 
     def _browse(self) -> None:
@@ -78,10 +82,17 @@ class FolderPane:
         if chosen:
             self.path_var.set(chosen)
 
+    def _toggle_expand(self, event) -> None:
+        """Double-click a folder row to expand/collapse it."""
+        iid = self.tree.identify_row(event.y)
+        if iid and iid in self._dir_iids:
+            self.tree.item(iid, open=not self.tree.item(iid, "open"))
+
     def clear(self) -> None:
         for item in self.tree.get_children():
             self.tree.delete(item)
         self._iids.clear()
+        self._dir_iids.clear()
 
     def add_row(self, row) -> None:
         if row.status is Status.ONLY_LEFT and self.side == "Right":
@@ -99,18 +110,27 @@ class FolderPane:
                     row.mtime_left() if self.side == "Left" else row.mtime_right(),
                     row.status.value),
             tags=(tag,),
+            open=not (row.is_dir and row.status is Status.SAME),
         )
         self._iids[row.rel_path] = iid
+        if row.is_dir:
+            self._dir_iids.add(iid)
 
 
 class App(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title(f"Folder Sync {__version__} — comparison only")
-        self.geometry("1280x960")
+        self.geometry("1680x960")
         self.minsize(800, 450)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._hash_cache = HashCache()  # reused across comparisons
+
+        # Larger, consistent fonts across all ttk widgets.
+        style = ttk.Style(self)
+        style.configure(".", font=("Segoe UI", FONT_SIZE))
+        style.configure("Treeview", font=("Segoe UI", FONT_SIZE), rowheight=FONT_SIZE + 12)
+        style.configure("Treeview.Heading", font=("Segoe UI", FONT_SIZE, "bold"))
 
         top = ttk.Frame(self, padding=(8, 8, 8, 0))
         top.pack(fill=tk.X)
@@ -138,7 +158,7 @@ class App(tk.Tk):
         for status, label in LEGEND:
             bg, fg = TAG_COLORS[status]
             chip = tk.Label(legend, text=f"  {label}  ", background=bg, foreground=fg,
-                            relief=tk.GROOVE, bd=1)
+                            relief=tk.GROOVE, bd=1, font=("Segoe UI", FONT_SIZE))
             chip.pack(side=tk.LEFT, padx=(0, 6))
 
     def _on_close(self) -> None:

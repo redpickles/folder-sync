@@ -175,14 +175,14 @@ def _compare_dir(
         elif l.is_dir != r.is_dir:
             rows.append(Row(name, l.is_dir, rel, l, r, Status.TYPE_MISMATCH))
         elif l.is_dir:
-            # Compare subtree; short-circuit when everything matches.
+            # Always walk the subtree so every folder can be expanded in
+            # the UI; identical subtrees are simply collapsed by default.
             child_rows: list[Row] = []
             _compare_dir(left_dir / name, right_dir / name, rel + "/", child_rows, cache)
-            if all(child.status is Status.SAME for child in child_rows):
-                rows.append(Row(name, True, rel, l, r, Status.SAME))
-            else:
-                rows.append(Row(name, True, rel, l, r, Status.DIFFERS))
-                rows.extend(child_rows)
+            status = (Status.SAME if all(child.status is Status.SAME for child in child_rows)
+                      else Status.DIFFERS)
+            rows.append(Row(name, True, rel, l, r, status))
+            rows.extend(child_rows)
         else:
             if l.size == r.size and abs(l.mtime - r.mtime) < MTIME_TOLERANCE:
                 status = Status.SAME

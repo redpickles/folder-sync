@@ -5,11 +5,11 @@ A Python desktop app for **comparing two folders** side by side. No sync yet —
 ## Features
 
 - Two panes (left / right), each with its own folder picker and Browse button.
-- Recursive comparison: subfolder contents are walked and shown as an expandable tree; identical subtrees collapse to a single row.
+- Recursive comparison: subfolder contents are walked and shown as an expandable tree; identical subtrees start collapsed — double-click any folder to expand/collapse it.
 - Content hashing (SHA-256): files with the same content but different metadata count as identical; digests are cached per file across comparisons.
 - File-vs-folder name collisions are flagged as "type mismatch".
 - Folder paths persist between runs in `settings.json` (saved on Compare and on window close).
-- Window opens at 1280×960.
+- Window opens at 1680×960.
 - Comparison of top-level files and subfolders, color-coded:
   - **White** — identical (same size and modification time, or same content hash)
   - **Green** — newer on the left
