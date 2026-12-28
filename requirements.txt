@@ -1,0 +1,3 @@
+# No third-party dependencies — the app uses the Python standard library
+# (tkinter) only. Keep this file present; launch.bat hashes it to decide
+# when to run pip install.
