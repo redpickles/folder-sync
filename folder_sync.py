@@ -13,7 +13,7 @@ from tkinter import filedialog, ttk
 from compare import HashCache, Status, compare, summarize, validate_folder
 import settings
 
-__version__ = "0.1.1.4"
+__version__ = "0.1.1.6"
 
 FONT_SIZE = 11  # base UI font size (px); bump here to scale the whole app
 
@@ -72,7 +72,11 @@ class FolderPane:
         for tag, colors in TAG_COLORS.items():
             self.tree.tag_configure(tag, background=colors[0], foreground=colors[1])
         self.tree.bind("<Double-1>", self._toggle_expand)
-        self.tree.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
+
+        scroll = ttk.Scrollbar(frame, orient=tk.VERTICAL, command=self.tree.yview)
+        self.tree.configure(yscrollcommand=scroll.set)
+        self.tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, pady=(6, 0))
+        scroll.pack(side=tk.LEFT, fill=tk.Y, pady=(6, 0))
 
     def _browse(self) -> None:
         chosen = filedialog.askdirectory(

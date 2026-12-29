@@ -156,6 +156,20 @@ def files_identical(
         return False
 
 
+def _scan_only(
+    directory: Path, prefix: str, rows: list[Row], status: Status
+) -> None:
+    """List a one-sided directory recursively as ONLY_* rows."""
+    for name, entry in sorted(scan_directory(directory).items(), key=lambda kv: kv[0].lower()):
+        rel = f"{prefix}{name}"
+        rows.append(Row(name, entry.is_dir, rel,
+                        entry if status is Status.ONLY_LEFT else None,
+                        entry if status is Status.ONLY_RIGHT else None,
+                        status))
+        if entry.is_dir:
+            _scan_only(directory / name, rel + "/", rows, status)
+
+
 def _compare_dir(
     left_dir: Path, right_dir: Path, prefix: str, rows: list[Row], cache: HashCache
 ) -> None:
@@ -170,8 +184,14 @@ def _compare_dir(
 
         if l is None or r is None:
             only = l if l is not None else r
-            rows.append(Row(name, only.is_dir, rel, l, r,
-                            Status.ONLY_LEFT if l is not None else Status.ONLY_RIGHT))
+            status = Status.ONLY_LEFT if l is not None else Status.ONLY_RIGHT
+            rows.append(Row(name, only.is_dir, rel, l, r, status))
+            if only.is_dir:
+                # Walk the one-sided subtree so it can be expanded.
+                _scan_only(
+                    (left_dir if l is not None else right_dir) / name,
+                    rel + "/", rows, status,
+                )
         elif l.is_dir != r.is_dir:
             rows.append(Row(name, l.is_dir, rel, l, r, Status.TYPE_MISMATCH))
         elif l.is_dir:
