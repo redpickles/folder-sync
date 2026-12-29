@@ -11,7 +11,7 @@ Folder comparison desktop app (no sync yet). Two panes let the user pick a left/
 
 ## Status & Constraints
 - **Current Status:** recursive comparison with content hashing + type-mismatch detection; venv created; launched via launch.bat; paths persistent via settings.json
-- **Version:** `__version__ = "0.1.1.6"` in folder_sync.py (single source of truth)
+- **Version:** `__version__ = "0.1.2.0"` in folder_sync.py (single source of truth)
 - **Known Blockers / Constraints:** comparison runs synchronously on the UI thread (large trees with many changed files may briefly freeze the window); mtime tolerance 1s; symlinks/permission errors skipped silently
 
 ## Decisions & Gotchas
@@ -23,7 +23,7 @@ Folder comparison desktop app (no sync yet). Two panes let the user pick a left/
 - launch.bat prefers `venv` over `.venv`; default creation name is `.venv`.
 
 ## Latest Session Delta
-- Vertical scrollbars on both panes (v0.1.1.6); relaunched app fresh.
+- Single-instance enforcement per docs/one-app-instance-enforce.md (v0.1.2.0): `single_instance.py` (job object, mutex, manual-reset ready event, focus pipe, tagged-window sweep) + launch.bat fast path; tested duplicate launches exit in ~1s, original survives.
 
 ## Immediate Next Actions
 1. Future: recursive/subfolder content comparison and sync action layer on top of `compare.py`.

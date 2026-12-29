@@ -12,8 +12,9 @@ from tkinter import filedialog, ttk
 
 from compare import HashCache, Status, compare, summarize, validate_folder
 import settings
+import single_instance
 
-__version__ = "0.1.1.6"
+__version__ = "0.1.2.0"
 
 FONT_SIZE = 11  # base UI font size (px); bump here to scale the whole app
 
@@ -165,6 +166,10 @@ class App(tk.Tk):
                             relief=tk.GROOVE, bd=1, font=("Segoe UI", FONT_SIZE))
             chip.pack(side=tk.LEFT, padx=(0, 6))
 
+    def focus_self(self) -> None:
+        """Raise our window when another launch asks us to (thread-safe)."""
+        self.after(0, lambda: (self.deiconify(), self.lift(), self.focus_force()))
+
     def _on_close(self) -> None:
         settings.save(self.left.path_var.get(), self.right.path_var.get())
         self.destroy()
@@ -199,7 +204,31 @@ class App(tk.Tk):
 
 
 def main() -> None:
-    App().mainloop()
+    single_instance.assign_job()
+
+    lock = single_instance.acquire_lock()
+    if lock is None:
+        # A live instance holds the lock: wait for its readiness signal.
+        if single_instance.wait_ready():
+            single_instance.send_focus()  # ask it to come to the front
+            return
+        # Holder never became ready: treat as broken, reap strays, take over.
+        single_instance.sweep_strays()
+        lock = single_instance.acquire_lock(retries=5)
+        if lock is None:
+            print("Another instance is running and could not be replaced.")
+            return
+
+    ready = single_instance.create_ready_event()  # takeover recreates it
+
+    app = App()
+    try:
+        single_instance.tag_window(app.winfo_id())
+    except Exception:
+        pass  # tagging is hardening only
+    single_instance.signal_ready(ready)
+    single_instance.listen_for_focus(app.focus_self)
+    app.mainloop()
 
 
 if __name__ == "__main__":

@@ -61,7 +61,14 @@ if errorlevel 1 (
     "%PY%" -c "import hashlib,pathlib; (pathlib.Path('%VENV%')/'req.sha256').write_text(hashlib.sha256(pathlib.Path('requirements.txt').read_bytes()).hexdigest())"
 )
 
-rem ---------- 4. Run the app ----------
+rem ---------- 4. Fast path: already running? (non-authoritative hint) ----------
+powershell -NoProfile -Command "if (Get-Process python,pythonw -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like 'Folder Sync*' }) { exit 0 } else { exit 1 }"
+if not errorlevel 1 (
+    echo Folder Sync is already running - bringing it to the front.
+    exit /b 0
+)
+
+rem ---------- 5. Run the app ----------
 echo Launching Folder Sync... Close this window to close the app.
 "%PY%" folder_sync.py
 set "RC=%ERRORLEVEL%"
